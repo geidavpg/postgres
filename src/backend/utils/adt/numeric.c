@@ -507,7 +507,7 @@ static bool set_var_from_non_decimal_integer_str(const char *str,
 												 const char **endptr,
 												 Node *escontext);
 static void set_var_from_num(Numeric num, NumericVar *dest);
-static void init_var_from_num(Numeric num, NumericVar *dest);
+static void init_var_from_num(const Numeric num, NumericVar *dest);
 static void set_var_from_var(const NumericVar *value, NumericVar *dest);
 static char *get_str_from_var(const NumericVar *var);
 static char *get_str_from_var_sci(const NumericVar *var, int rscale);
@@ -7292,15 +7292,51 @@ set_var_from_num(Numeric num, NumericVar *dest)
  *	propagate to the original Numeric! It's OK to use it as the destination
  *	argument of one of the calculational functions, though.
  */
-static void
-init_var_from_num(Numeric num, NumericVar *dest)
+inline static void
+init_var_from_num(const Numeric num, NumericVar *dest)
 {
-	dest->ndigits = NUMERIC_NDIGITS(num);
-	dest->weight = NUMERIC_WEIGHT(num);
-	dest->sign = NUMERIC_SIGN(num);
-	dest->dscale = NUMERIC_DSCALE(num);
-	dest->digits = NUMERIC_DIGITS(num);
-	dest->buf = NULL;			/* digits array is not palloc'd */
+	uint16 header;
+	const char *varData;
+	uint32 varSize;
+
+	if (likely(VARATT_IS_SHORT(num)))
+	{
+		varData = VARDATA_SHORT(num);
+		varSize = VARSIZE_SHORT(num) - VARHDRSZ_SHORT;
+	}
+	else
+	{
+		varData = VARDATA(num);
+		varSize = VARSIZE(num) - VARHDRSZ;
+	}
+ 
+	memcpy(&header, varData, sizeof(header));
+	dest->buf = NULL; /* Digits array is not palloc'd */
+ 
+	if (likely((header & NUMERIC_SHORT) != 0)) /* Is short header NUMERIC? */
+	{
+		dest->ndigits = (varSize / sizeof(NumericDigit)) - 1;
+		/* Decode the 7-bit two's-complement weight: low 6 bits minus sign bit. */
+		dest->weight = ((int16_t) (header << 9)) >> 9;
+		dest->dscale = (header & NUMERIC_SHORT_DSCALE_MASK) >> NUMERIC_SHORT_DSCALE_SHIFT;
+		dest->digits = (NumericDigit *) (varData + sizeof(header));
+
+		if (likely((header & NUMERIC_SIGN_MASK) != NUMERIC_SPECIAL))
+			dest->sign = (header & NUMERIC_SHORT_SIGN_MASK) << 1;
+		else
+			dest->sign = header & NUMERIC_EXT_SIGN_MASK;
+	}
+	else
+	{
+		int16 weight;
+		memcpy(&weight, varData + sizeof(header), sizeof(weight));
+ 
+		dest->ndigits = (varSize / sizeof(NumericDigit)) - 2;
+		dest->weight = weight;
+		dest->dscale = header & NUMERIC_DSCALE_MASK;
+		dest->digits = (NumericDigit *) (varData + sizeof(header) + sizeof(weight));
+		dest->sign = header & NUMERIC_SIGN_MASK;
+	}
 }
 
 
