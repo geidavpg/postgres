@@ -1277,7 +1277,7 @@ numeric		(PG_FUNCTION_ARGS)
 	{
 		if (!apply_typmod_special(num, typmod, fcinfo->context))
 			PG_RETURN_NULL();
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 	}
 
 	/*
@@ -1285,7 +1285,7 @@ numeric		(PG_FUNCTION_ARGS)
 	 * input value
 	 */
 	if (!is_valid_numeric_typmod(typmod))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	/*
 	 * Get the precision and scale out of the typmod value
@@ -1485,7 +1485,7 @@ numeric_uplus(PG_FUNCTION_ARGS)
 {
 	Numeric		num = PG_GETARG_NUMERIC(0);
 
-	PG_RETURN_NUMERIC(duplicate_numeric(num));
+	PG_RETURN_NUMERIC(num);
 }
 
 
@@ -1573,7 +1573,7 @@ numeric_round(PG_FUNCTION_ARGS)
 	 * Handle NaN and infinities
 	 */
 	if (NUMERIC_IS_SPECIAL(num))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	/*
 	 * Limit the scale value to avoid possible overflow in calculations.
@@ -1627,7 +1627,7 @@ numeric_trunc(PG_FUNCTION_ARGS)
 	 * Handle NaN and infinities
 	 */
 	if (NUMERIC_IS_SPECIAL(num))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	/*
 	 * Limit the scale value to avoid possible overflow in calculations.
@@ -1676,7 +1676,7 @@ numeric_ceil(PG_FUNCTION_ARGS)
 	 * Handle NaN and infinities
 	 */
 	if (NUMERIC_IS_SPECIAL(num))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	init_var_from_num(num, &result);
 	ceil_var(&result, &result);
@@ -1704,7 +1704,7 @@ numeric_floor(PG_FUNCTION_ARGS)
 	 * Handle NaN and infinities
 	 */
 	if (NUMERIC_IS_SPECIAL(num))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	init_var_from_num(num, &result);
 	floor_var(&result, &result);
@@ -3416,7 +3416,7 @@ numeric_mod_safe(Numeric num1, Numeric num2, Node *escontext)
 			return make_result(&const_nan);
 		}
 		/* num2 must be [-]Inf; result is num1 regardless of sign of num2 */
-		return duplicate_numeric(num1);
+		return num1;
 	}
 
 	init_var_from_num(num1, &arg1);
@@ -3459,7 +3459,7 @@ numeric_inc(PG_FUNCTION_ARGS)
 	 * Handle NaN and infinities
 	 */
 	if (NUMERIC_IS_SPECIAL(num))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	/*
 	 * Compute the result and return it
@@ -3708,7 +3708,7 @@ numeric_sqrt(PG_FUNCTION_ARGS)
 					(errcode(ERRCODE_INVALID_ARGUMENT_FOR_POWER_FUNCTION),
 					 errmsg("cannot take square root of a negative number")));
 		/* For NAN or PINF, just duplicate the input */
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 	}
 
 	/*
@@ -3778,7 +3778,7 @@ numeric_exp(PG_FUNCTION_ARGS)
 		if (NUMERIC_IS_NINF(num))
 			PG_RETURN_NUMERIC(make_result(&const_zero));
 		/* For NAN or PINF, just duplicate the input */
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 	}
 
 	/*
@@ -3846,7 +3846,7 @@ numeric_ln(PG_FUNCTION_ARGS)
 					(errcode(ERRCODE_INVALID_ARGUMENT_FOR_LOG),
 					 errmsg("cannot take logarithm of a negative number")));
 		/* For NAN or PINF, just duplicate the input */
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 	}
 
 	init_var_from_num(num, &arg);
@@ -4236,7 +4236,7 @@ numeric_trim_scale(PG_FUNCTION_ARGS)
 	NumericVar	result;
 
 	if (NUMERIC_IS_SPECIAL(num))
-		PG_RETURN_NUMERIC(duplicate_numeric(num));
+		PG_RETURN_NUMERIC(num);
 
 	init_var_from_num(num, &result);
 	result.dscale = get_min_scale(&result);
